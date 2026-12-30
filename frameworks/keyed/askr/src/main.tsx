@@ -1,4 +1,4 @@
-import { selector, state } from "@askrjs/askr";
+import { selector, state, store } from "@askrjs/askr";
 import { createIsland } from "@askrjs/askr/boot";
 import { For } from "@askrjs/askr/control";
 
@@ -94,6 +94,7 @@ function Button(props: { id: string; label: string; onClick: () => void }) {
 
 function App() {
   const rows = state<Row[]>([]);
+  const labels = store<Record<number, string>>({});
   const selected = state<number | null>(null);
   const isSelected = selector(selected);
 
@@ -105,13 +106,16 @@ function App() {
     rows.set(buildData(10_000));
     selected.set(null);
   };
-  const add = () => rows.set((current) => current.concat(buildData(1_000)));
-  const update = () =>
-    rows.set((current) =>
-      current.map((row, index) =>
-        index % 10 === 0 ? { ...row, label: `${row.label} !!!` } : row,
-      ),
-    );
+  const add = () => {
+    rows.set((current) => current.concat(buildData(1_000)));
+  };
+  const update = () => {
+    const current = rows();
+    for (let index = 0; index < current.length; index += 10) {
+      const row = current[index];
+      labels[row.id] = `${labels[row.id] ?? row.label} !!!`;
+    }
+  };
   const clear = () => {
     rows.set([]);
     selected.set(null);
@@ -155,7 +159,9 @@ function App() {
               <tr class={() => (isSelected(row.id) ? "danger" : "")}>
                 <td class="col-md-1">{row.id}</td>
                 <td class="col-md-4">
-                  <a onClick={() => select(row.id)}>{row.label}</a>
+                  <a onClick={() => select(row.id)}>
+                    {() => labels[row.id] ?? row.label}
+                  </a>
                 </td>
                 <td class="col-md-1">
                   <a onClick={() => remove(row.id)}>
